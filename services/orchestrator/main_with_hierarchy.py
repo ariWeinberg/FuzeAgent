@@ -632,28 +632,29 @@ async def get_agent(agent_id: str):
         }
     },
 )
-async def get_templates():
-    """Get all agent templates"""
-    templates = template_manager.list_templates()
+async def get_templates(category: Optional[AgentCategory] = None):
+    """Get the current catalog of agent templates and supported categories."""
+    templates = template_manager.list_templates(category=category)
     return {
         "templates": templates,
-        "categories": [category.value for category in AgentCategory],
+        "categories": template_manager.get_categories(),
     }
 
 
-@app.get("/templates/categories")
+@app.get("/templates/categories", tags=["Agent Templates"])
 async def get_template_categories():
-    """Get template categories"""
-    return {"categories": [category.value for category in AgentCategory]}
+    """Get the categories represented by the template catalog."""
+    return {"categories": template_manager.get_categories()}
 
 
-@app.get("/templates/{template_id}")
+@app.get("/templates/{template_id}", tags=["Agent Templates"])
 async def get_template(template_id: str):
-    """Get specific template"""
-    template = template_manager.get_template(template_id)
-    if not template:
+    """Get one flat template definition by its catalog ID."""
+    try:
+        template = template_manager.get_template(template_id)
+    except ValueError:
         raise HTTPException(status_code=404, detail="Template not found")
-    return template
+    return template.to_dict()
 
 
 # ============================================================================

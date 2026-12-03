@@ -480,25 +480,85 @@ paths:
   "/templates":
     get:
       operationId: getAgentTemplates
-      tags: ["Agents"]
-      summary: "Get available agent templates"
+      tags: ["Agent Templates"]
+      summary: "List the agent template catalog"
       description:
         |-
-          Get available agent templates
+          Returns the flat template definitions in a {templates, categories} envelope.
+          The template ID set and category set below define the frozen initial catalog. Catalog changes require corresponding contract and test updates.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: Filter templates by their catalog category.
+          schema:
+            $ref: "#/components/schemas/AgentTemplateCategory"
       responses:
         "200":
-          description: Success.
+          description: Current template catalog and supported categories.
           content:
             application/json:
-              schema: { type: object }
+              schema: { $ref: "#/components/schemas/AgentTemplateCatalog" }
         "401":
           description: Not authenticated.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: Invalid category value.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "500":
           description: Internal server error.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  "/templates/categories":
+    get:
+      operationId: getAgentTemplateCategories
+      tags: ["Agent Templates"]
+      summary: "List template categories"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Categories supported by the current catalog.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentTemplateCategories" }
+        "401":
+          description: Not authenticated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  "/templates/{template_id}":
+    parameters:
+      - name: template_id
+        in: path
+        required: true
+        description: Stable ID of a template in the current catalog.
+        schema:
+          type: string
+          enum: [python_developer, typescript_developer, react_developer, devops_engineer, qa_engineer, marketing_agent, sales_agent, customer_service_agent, development_team_manager, ai_human_manager, ai_human_persona, claude_ai_developer]
+    get:
+      operationId: getAgentTemplate
+      tags: ["Agent Templates"]
+      summary: "Get one template by ID"
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Flat template definition.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentTemplate" }
+        "401":
+          description: Not authenticated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: Template ID is not in the catalog.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -5848,6 +5908,50 @@ components:
         Bearer token. Resolved through the FuzeFront Security API when
         SECURITY_BASE_URL is set; local JWT verification otherwise.
   schemas:
+    AgentTemplateCategory:
+      type: string
+      enum: [development, quality_assurance, devops, business, management, hybrid]
+    AgentTemplate:
+      type: object
+      required: [template_id, name, category, description, system_prompt, default_goal, default_backstory, tools, skills, default_model, default_temperature, customizable_fields]
+      properties:
+        template_id:
+          type: string
+          enum: [python_developer, typescript_developer, react_developer, devops_engineer, qa_engineer, marketing_agent, sales_agent, customer_service_agent, development_team_manager, ai_human_manager, ai_human_persona, claude_ai_developer]
+        name: { type: string }
+        category: { $ref: "#/components/schemas/AgentTemplateCategory" }
+        description: { type: string }
+        system_prompt: { type: string }
+        default_goal: { type: string }
+        default_backstory: { type: string }
+        tools:
+          type: array
+          items: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        default_model: { type: string }
+        default_temperature: { type: number }
+        customizable_fields:
+          type: array
+          items: { type: string }
+    AgentTemplateCatalog:
+      type: object
+      required: [templates, categories]
+      properties:
+        templates:
+          type: array
+          items: { $ref: "#/components/schemas/AgentTemplate" }
+        categories:
+          type: array
+          items: { $ref: "#/components/schemas/AgentTemplateCategory" }
+    AgentTemplateCategories:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items: { $ref: "#/components/schemas/AgentTemplateCategory" }
     Error:
       type: object
       description: FastAPI's error shape.
