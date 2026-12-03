@@ -11,7 +11,7 @@ FuzeAgent already implements agent orchestration in `services/orchestrator/`:
 
 | Concern | `services/orchestrator/` (existing) | `agent-templates/` (ported) |
 |---|---|---|
-| agent-to-agent messaging | `a2a_protocol.py` | handoff MCP: `spawn_agent` / `ask_agent` / `resume_session` |
+| agent-to-agent messaging | Legacy bespoke A2A routes retired under #76; product-specific orchestration remains | open-standard A2A runtime plus handoff MCP: `spawn_agent` / `ask_agent` / `resume_session` |
 | agent lifecycle | `agent_manager.py`, `container_manager.py` | provider `create_session` + managed environments |
 | agent definitions | `agent_templates.py` | `roles/*/role.json` + persona `.md` (+ `_base` inheritance) |
 | model/runtime binding | `claude_sdk_manager.py`, `claude_code_wrapper.py` | `providers/` seam (anthropic ref; openai/hermes stubs) |

@@ -7,7 +7,6 @@ This document provides comprehensive information about the testing framework for
 The FuzeAgent test suite includes comprehensive coverage for:
 - **API Endpoints**: Organizations, Teams, Agents, Templates
 - **RAG System**: Conversation storage, knowledge management, semantic search
-- **A2A Protocol**: Agent-to-agent communication and task delegation
 - **Migration System**: Database schema migrations and version management
 - **Claude SDK Integration**: AI-powered code generation and development
 - **MCP Server**: Model Context Protocol integration for Claude Desktop
@@ -23,7 +22,6 @@ tests/
 ├── test_api_agents.py            # Agent API tests
 ├── test_api_templates.py         # Agent template API tests
 ├── test_rag_manager.py           # RAG system functionality tests
-├── test_a2a_protocol.py          # A2A protocol tests
 ├── test_migration_manager.py     # Database migration tests
 ├── test_claude_code_wrapper.py   # Claude SDK wrapper tests
 └── test_mcp_server.py            # MCP server tests

@@ -9,9 +9,9 @@ destination — FuzeAgent is the agent product, so application-level agent orche
 belongs here, not in the shared infra repo.
 
 > **Not yet integrated with `services/orchestrator/`.** This landed as a self-contained,
-> additive module. FuzeAgent already has its own orchestration (`a2a_protocol`,
-> `agent_manager`, `claude_sdk_manager`). Reconciling the two is a deliberate follow-up —
-> see [INTEGRATION.md](INTEGRATION.md). Nothing here is wired into the existing services.
+> additive module. The former bespoke `services/orchestrator/a2a_protocol.py` prototype and its
+> legacy routes were retired under #76; the standards-based A2A runtime here is still deployed
+> separately. The remaining orchestration overlap is documented in [INTEGRATION.md](INTEGRATION.md).
 
 ## The three-way split (org-wide)
 

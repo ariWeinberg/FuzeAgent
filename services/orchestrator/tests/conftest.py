@@ -54,7 +54,6 @@ os.environ.setdefault(
     os.path.join(tempfile.gettempdir(), "fuzeagent-test-knowledge-storage"),
 )
 
-from a2a_protocol import A2AProtocolManager
 from database import DatabaseManager
 
 # Import after setting environment variables
@@ -142,18 +141,6 @@ async def rag_manager(migration_manager):
     api_key = os.getenv("ANTHROPIC_API_KEY")
 
     manager = RAGManager(database_url, api_key)
-    await manager.initialize()
-
-    yield manager
-    await manager.close()
-
-
-@pytest.fixture
-async def a2a_manager(migration_manager):
-    """A2A protocol manager for tests"""
-    database_url = os.getenv("DATABASE_URL")
-
-    manager = A2AProtocolManager(database_url)
     await manager.initialize()
 
     yield manager
