@@ -67,6 +67,14 @@ async def setup_database():
                 schema = f.read()
             await conn.execute(schema)
             print('✅ Model configuration schema applied')
+
+        # The registry migration is idempotent and runs after the base schema. Keep
+        # this explicit until the legacy startup path is replaced by MigrationRunner.
+        registry_migration = '/app/migrations/009_a2a_tenant_registry.sql'
+        if os.path.exists(registry_migration):
+            with open(registry_migration, 'r') as f:
+                await conn.execute(f.read())
+            print('✅ A2A tenant registry migration applied')
         
         await conn.close()
         print('✅ Database initialization complete')

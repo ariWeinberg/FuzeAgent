@@ -34,6 +34,24 @@ spec:
               containerPort: {{ .Values.orchestrator.port }}
           env:
             {{- include "fuzeagent.backendEnv" . | nindent 12 }}
+            {{- if .Values.a2aRegistry.enabled }}
+            - name: A2A_REGISTRY_OIDC_ISSUER
+              value: {{ .Values.a2aRegistry.oidcIssuerUrl | quote }}
+            - name: A2A_REGISTRY_OIDC_DISCOVERY_URL
+              value: {{ .Values.a2aRegistry.oidcDiscoveryUrl | quote }}
+            - name: A2A_REGISTRY_OIDC_AUDIENCE
+              value: {{ .Values.a2aRegistry.audience | quote }}
+            - name: A2A_REGISTRY_CALLER_CLAIM
+              value: {{ .Values.a2aRegistry.callerClaim | quote }}
+            {{- with .Values.a2aRegistry.serviceTokenSecretRef }}
+            - name: A2A_REGISTRY_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .key }}
+                  optional: true
+            {{- end }}
+            {{- end }}
             # The contract GET /openapi.yaml serves. Baked into the IMAGE
             # (services/orchestrator/contracts/openapi.yaml — a drift-checked
             # copy, because the image is built with `context:

@@ -1,6 +1,6 @@
 # Tenant registration (NORMATIVE) — runtime A2A tenant registry
 
-Added in contract **v1.3.0** (additive within v1). Freezes the two orchestrator HTTP operations and
+Added in contract **v1.3.0** and extended in **v1.5.0** (additive within v1). Freezes the two orchestrator HTTP operations and
 the record shape behind the runtime-registration topology decided in
 [izzywdev/FuzeAgent#203](https://github.com/izzywdev/FuzeAgent/issues/203).
 
@@ -19,6 +19,9 @@ and an initContainer cloned each tenant repo so the server could **project** the
   orchestrator over HTTP (decision #1).
 - The consumer **pushes its already-projected Agent Card as data** at registration; the server
   **validates and stores** it — **no server-side repo cloning** (decision #2).
+- The consumer also pushes private `roleDefinitions` for provisioning and an `authz` snapshot
+  (`providesTo`, role visibility, and scopes). These fields are bound to the verified caller repo
+  and are never projected onto Agent Cards.
 - FuzeAgent stops knowing consumers at git/build time.
 
 This is **purely additive**. The static `a2a.tenants[]` topology is untouched and still valid; a
@@ -51,7 +54,7 @@ uuid; see `identifier-standard §4.2` and the `x-client-assigned-id: allowed` ma
 - First registration of a `tenant` **inserts** the row → **`201 Created`**, response
   `created: true`.
 - A registration of an existing `tenant` **replaces** the mutable fields
-  (`repo`, `ref`, `entryRole`, `servingRoles`, `external`, `provider`, `enabled`, `card`) →
+  (`repo`, `ref`, `entryRole`, `servingRoles`, `roleDefinitions`, `authz`, `external`, `provider`, `enabled`, `card`) →
   **`200 OK`**, response `created: false`. `createdAt` is preserved; `updatedAt` advances.
 - The operation is therefore safe to run on **every pod start, every restart, and concurrently
   across replicas** — the same property the existing `registration/register.sh` init-container
@@ -99,11 +102,17 @@ owner enforces; the caller is untrusted.**
 not by arbitrary product agents; they require a service credential authorized for registry reads.
 The registry read surface is **not** an A2A capability graph and is not subject to `providesTo`.
 
-**`providesTo` is untouched by registration.** Self-registering (and self-`enabled: true`) grants a
-tenant **no** caller access. The A2A authorization grant still lives in the **callee's**
-`.fuze/manifest.json` `providesTo` and is still enforced **fail-closed** by the callee at call time
-(`authz.md` §3). A tenant that registers itself but whose `providesTo` is absent still denies every
-caller. Enabling A2A on a repo still requires backfilling `providesTo` — out of scope here.
+`authz.providesTo` snapshots the registering repo's own `.fuze/manifest.json` grant; `authz.roles`
+snapshots each serving role's `a2a.publish`, `a2a.extendedOnly`, and `a2a.scopes`. The API permits a
+repo to update only its own record. The A2A adapter continues enforcing these callee-owned rules
+fail-closed at call time (`authz.md` §3); absent/empty `providesTo` denies every caller.
+Self-registration does not grant access to any caller. Enabling A2A still requires backfilling
+`providesTo` in the registering repo before registration.
+
+`roleDefinitions` carries the corresponding `agent-templates/roles/*/role.json` documents needed by
+the Managed-Agents provider after `/repos` cloning is retired. This is service-to-service registry
+data, never a card field. Consumer role documents MUST contain secret references only, never secret
+values. The registry read credential is restricted to the A2A server.
 
 ## 4. Card validation (the pushed card must be a real, served card)
 
@@ -129,10 +138,12 @@ useless (`card-projection.md` §2). The encapsulation invariant (`card-projectio
 property of the card itself and is therefore preserved unchanged: a pushed card carries no
 credential, vault id, MCP server URL or tool name, because it is the same projected card.
 
-Because the card is **signed** (`signatures[]` required, RFC 8785 JCS over the card excluding
-`signatures`), a consumer cannot forge capabilities it was not projected to hold: an altered card
-fails signature verification. Signing key material / rotation remain a devops concern
-(`card-projection.md` §6), out of scope for this contract.
+The profile check requires a non-empty `signatures[]` and the card generator emits JWS signatures
+over RFC 8785 JCS bytes excluding `signatures` (`card-projection.md` §6). The registry currently
+checks signature presence and card structure; it does **not** cryptographically verify the JWS.
+Signing key material / rotation and adding verifier key configuration remain a devops concern
+(`card-projection.md` §6), out of scope for this contract. Treat the registered card as authenticated
+by the OIDC-bound consumer identity, and do not rely on its JWS as independently verified here.
 
 ## 5. Pagination
 

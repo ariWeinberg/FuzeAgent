@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 from .adapter import A2AAdapter
@@ -40,7 +41,68 @@ class LocalRepoResolver:
         self.base_dir = Path(base_dir)
 
     def __call__(self, tenant: TenantConfig) -> tuple[dict, dict]:
+        if tenant.role_definitions:
+            authz_roles = tenant.authz.get("roles") or {}
+            roles = {}
+            for key, value in tenant.role_definitions.items():
+                policy = authz_roles.get(key)
+                if not isinstance(policy, dict):
+                    continue  # missing policy is not executable
+                roles[key] = {
+                    **value,
+                    "role": value.get("role", key),
+                    "a2a": {
+                        **(value.get("a2a") or {}),
+                        "publish": policy.get("publish", False),
+                        "extendedOnly": policy.get("extendedOnly", False),
+                        "scopes": policy.get("scopes") or [],
+                    },
+                }
+            manifest = {
+                "repo": tenant.repo,
+                "providesTo": tenant.authz.get("providesTo"),
+                "a2a": {"entryRole": tenant.entry_role, "servingRoles": list(tenant.serving_roles)},
+            }
+            return manifest, roles
         return load_repo(self.base_dir / tenant.tenant)
+
+
+class RuntimeTenantResolver:
+    """Read registry records over HTTP, falling back to static config during rollout."""
+
+    def __init__(self, config: ServerConfig, url: str, token: str, *, cache_seconds: float = 10):
+        self.config = config
+        self.url = _require_http_url(url, "A2A_TENANT_REGISTRY_URL")
+        self.token = token
+        self.cache_seconds = cache_seconds
+        self._expires_at = 0.0
+        self._records: dict[str, TenantConfig] = {}
+
+    def __call__(self, name: str) -> TenantConfig | None:
+        if time.monotonic() >= self._expires_at:
+            self._refresh()
+        if name in self._records:
+            tenant = self._records[name]
+            return tenant if tenant.enabled else None
+        return self.config.tenant(name)
+
+    def _refresh(self) -> None:
+        import urllib.request
+
+        request = urllib.request.Request(
+            self.url, headers={"Authorization": f"Bearer {self.token}"}
+        )
+        try:
+            # URL is constrained to HTTP(S) by _require_http_url and is operator config.
+            with urllib.request.urlopen(request, timeout=5) as response:  # nosec B310
+                payload = json.loads(response.read().decode("utf-8"))
+            records = payload.get("tenants", [])
+            parsed = load_config({"a2a": {"tenants": records}}).tenants
+            self._records = {t.tenant: t for t in parsed}
+        except Exception:
+            # A transient outage keeps the last known-good set and static transition set.
+            pass
+        self._expires_at = time.monotonic() + self.cache_seconds
 
 
 def _read_values(path: str | None) -> dict:
@@ -62,7 +124,14 @@ def build_from_env():
     config: ServerConfig = load_config(_read_values(os.environ.get("A2A_VALUES_FILE")))
     provider = get_provider(os.environ.get("AGENT_PROVIDER") or "anthropic")
     resolver = LocalRepoResolver(os.environ.get("A2A_REPOS_DIR", "/repos"))
-    adapter = A2AAdapter(config, provider, resolver)
+    registry_url = (os.environ.get("A2A_TENANT_REGISTRY_URL") or "").strip()
+    registry_token = (os.environ.get("A2A_TENANT_REGISTRY_TOKEN") or "").strip()
+    tenant_resolver = (
+        RuntimeTenantResolver(config, registry_url, registry_token)
+        if registry_url and registry_token
+        else None
+    )
+    adapter = A2AAdapter(config, provider, resolver, tenant_resolver=tenant_resolver)
 
     if config.auth is None:
         raise RuntimeError("A2A auth config is required (values.a2a.auth.oidcIssuerUrl)")

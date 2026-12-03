@@ -43,3 +43,43 @@ def test_resolver_coincides_when_name_equals_repo(monkeypatch):
     resolver(tenant)
 
     assert seen["path"] == Path("/repos/FuzePlan")
+
+
+def test_registered_tenant_uses_pushed_roles_without_repo_checkout(monkeypatch):
+    def unexpected_clone(_path):
+        raise AssertionError("registry-backed tenant must not read a cloned repository")
+
+    monkeypatch.setattr("a2a.runtime.load_repo", unexpected_clone)
+    tenant = TenantConfig(
+        tenant="FuzePlan",
+        repo="izzywdev/FuzePlan",
+        enabled=True,
+        entry_role="product-manager",
+        serving_roles=("product-manager",),
+        role_definitions={
+            "product-manager": {
+                "role": "product-manager",
+                "name": "Product Manager",
+                "description": "Plans delivery.",
+            }
+        },
+        authz={
+            "providesTo": ["FuzeAgent"],
+            "roles": {
+                "product-manager": {
+                    "publish": True,
+                    "extendedOnly": False,
+                    "scopes": ["jira:write"],
+                }
+            },
+        },
+    )
+
+    manifest, roles = LocalRepoResolver("/repos")(tenant)
+
+    assert manifest["providesTo"] == ["FuzeAgent"]
+    assert roles["product-manager"]["a2a"] == {
+        "publish": True,
+        "extendedOnly": False,
+        "scopes": ["jira:write"],
+    }

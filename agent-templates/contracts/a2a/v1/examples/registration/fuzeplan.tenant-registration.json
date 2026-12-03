@@ -4,8 +4,36 @@
   "ref": "main",
   "entryRole": "product-manager",
   "servingRoles": [
-    "product-manager"
+    "product-manager",
+    "ux-designer"
   ],
+  "roleDefinitions": {
+    "product-manager": {
+      "role": "product-manager",
+      "name": "FuzePlan product-manager",
+      "description": "Plans delivery work."
+    },
+    "ux-designer": {
+      "role": "ux-designer",
+      "name": "FuzePlan ux-designer",
+      "description": "Produces user-flow specifications."
+    }
+  },
+  "authz": {
+    "providesTo": ["FuzeAgent"],
+    "roles": {
+      "product-manager": {
+        "publish": true,
+        "extendedOnly": false,
+        "scopes": []
+      },
+      "ux-designer": {
+        "publish": true,
+        "extendedOnly": false,
+        "scopes": []
+      }
+    }
+  },
   "external": false,
   "provider": {
     "name": "anthropic",

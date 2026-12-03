@@ -45,6 +45,11 @@ except ImportError:
     from app_builds import start_app_builds, stop_app_builds
 
 try:
+    from .a2a_registry import router as a2a_registry_router
+except ImportError:
+    from a2a_registry import router as a2a_registry_router
+
+try:
     from .incident_webhook_router import router as incident_webhook_router
 except ImportError:
     from incident_webhook_router import router as incident_webhook_router
@@ -690,6 +695,8 @@ app.include_router(image_registry_router)
 app.include_router(brain_router)
 # FuzeFront build-your-application API (machine bearer auth + release flag, fail-closed)
 app.include_router(app_builds_router)
+# Runtime A2A tenant registry (OIDC self-registration + service-authenticated reads)
+app.include_router(a2a_registry_router)
 # Automated incident remediation & Alertmanager webhook router with Loki consensus
 app.include_router(incident_webhook_router)
 # Agent Lifecycle REST API & Streaming Session Management (A-F)

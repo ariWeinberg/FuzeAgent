@@ -137,6 +137,8 @@ deploy:
   externalDomain: prod.fuzefront.com
   ingressClassName: traefik
   agentProvider: anthropic
+  tenantRegistryUrl: http://orchestrator.fuzeagent.svc.cluster.local:8000/a2a/tenants
+  registryTokenSecretRef: { name: fuzeagent-secrets, key: A2A_REGISTRY_SERVICE_TOKEN }
   gitImage: alpine/git:latest
   # FuzeAgent-first bring-up: the only tenant (izzywdev/FuzeAgent) is a PUBLIC repo, so the
   # repo-sync init container clones anonymously — no a2a-repos-git SealedSecret needed. Set this

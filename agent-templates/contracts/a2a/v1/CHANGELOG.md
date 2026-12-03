@@ -53,6 +53,22 @@ gap left after FuzeFront-side OIDC provisioning
 
 ---
 
+## 1.5.0 — 2026-12-03
+
+Additive, backward-compatible MINOR bump within v1. **Complete runtime tenant execution
+data.** The v1.3 registry record carried a projected card and role keys, but the stateless
+server also needs consumer role definitions and callee-owned authorization policy to
+provision agents and preserve `providesTo`/scope checks after repo cloning is removed.
+
+### Added
+
+- `RegisterTenantRequest` and `RegisteredTenant` carry `roleDefinitions`, private role
+  documents keyed by role key, and `authz`, the consumer's own `providesTo` grant plus
+  per-role visibility and scope rules.
+- Registration binds these fields to the authenticated repository identity. They are
+  registry data only and are never projected onto Agent Cards.
+- Static values configuration remains valid as the migration fallback.
+
 ## 1.3.0 — 2026-08-27
 
 Additive, backward-compatible MINOR bump within v1. **Runtime tenant registration.** Tenants may now

@@ -73,6 +73,31 @@ def test_load_config_tenants_and_enabled_gate():
     assert cfg.tenant("Exec-cto") is None
 
 
+def test_load_config_parses_runtime_registration_fields():
+    cfg = load_config(
+        {
+            "a2a": {
+                "tenants": [
+                    {
+                        "tenant": "FuzePlan",
+                        "repo": "izzywdev/FuzePlan",
+                        "enabled": True,
+                        "entryRole": "product-manager",
+                        "servingRoles": ["product-manager"],
+                        "roleDefinitions": {"product-manager": {"role": "product-manager"}},
+                        "authz": {"providesTo": ["FuzeAgent"], "roles": {}},
+                        "card": {"name": "FuzePlan"},
+                    }
+                ]
+            }
+        }
+    )
+    tenant = cfg.tenant("FuzePlan")
+    assert tenant.role_definitions == {"product-manager": {"role": "product-manager"}}
+    assert tenant.authz["providesTo"] == ["FuzeAgent"]
+    assert tenant.card == {"name": "FuzePlan"}
+
+
 def test_load_config_accepts_inner_block():
     cfg = load_config(VALUES["a2a"])
     assert cfg.enabled is True
