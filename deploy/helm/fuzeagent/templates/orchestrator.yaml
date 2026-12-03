@@ -8,6 +8,7 @@ metadata:
     app.kubernetes.io/component: orchestrator
 spec:
   replicas: {{ .Values.orchestrator.replicas }}
+  revisionHistoryLimit: 10
   selector:
     matchLabels:
       app.kubernetes.io/part-of: fuzeagent

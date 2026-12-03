@@ -122,6 +122,7 @@ postgres:
   storage: 5Gi
   storageClassName: local-path
   claimName: postgres-data-v2
+  nodeSelector: {}
   resources:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { cpu: "1", memory: 1Gi }
@@ -133,6 +134,7 @@ redis:
   storage: 1Gi
   storageClassName: local-path
   claimName: redis-data-v2
+  nodeSelector: {}
   resources:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { cpu: 250m, memory: 256Mi }
@@ -181,7 +183,7 @@ resourceGovernance:
   quota:
     requestsCpu: "4"
     requestsMemory: 8Gi
-    limitsCpu: "12"   # accommodates runtime ephemeral sandboxes + pod rolling updates
+    limitsCpu: "16"   # leaves room for a 500m pod during rolling updates
     limitsMemory: 16Gi
     pods: "40"
   limitRange:
