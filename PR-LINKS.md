@@ -15,3 +15,4 @@ Pull requests opened on the contributor fork for an upstream maintainer to copy.
 | FuzeAgent | #90 | [PR #9](https://github.com/ariWeinberg/FuzeAgent/pull/9) |
 | FuzeAgent | Use FuzeInfra PostgreSQL | [PR #10](https://github.com/ariWeinberg/FuzeAgent/pull/10) |
 | FuzeInfra | Declare FuzeAgent PostgreSQL allocation | [PR #1](https://github.com/ariWeinberg/FuzeInfra/pull/1) |
+| FuzeAgent | Format FuzeInfra URL helper | [PR #11](https://github.com/ariWeinberg/FuzeAgent/pull/11) |
