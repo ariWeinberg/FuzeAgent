@@ -23,6 +23,15 @@ The database service is built on PostgreSQL 15 and includes the following featur
 - Health checks
 - Initialization scripts
 
+## Observability scope
+
+This image runs PostgreSQL, not a Python application process. FuzeFront Python
+telemetry is therefore installed in the orchestrator, which owns database
+connections and query-side request logs; PostgreSQL server telemetry remains
+configured through PostgreSQL and the deployment's database exporter. The
+Python scripts in this directory are one-shot administration and test tools,
+not deployed services.
+
 ## Database Schema
 
 The database schema includes the following main tables:

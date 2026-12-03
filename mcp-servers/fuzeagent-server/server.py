@@ -9,7 +9,6 @@ as tools for integration with Claude Desktop and other MCP clients.
 import asyncio
 import os
 import json
-import logging
 from typing import Any, Dict, List, Optional, Union
 from urllib.parse import urljoin
 
@@ -25,11 +24,32 @@ from mcp.types import (
     ListToolsRequest,
 )
 from pydantic import BaseModel, Field
-import structlog
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = structlog.get_logger()
+from fuzefront_telemetry import get_logger, init_telemetry
+
+_telemetry = init_telemetry(os.getenv("OTEL_SERVICE_NAME", "fuzeagent-mcp-server"))
+_telemetry_logger = get_logger(
+    service=os.getenv("OTEL_SERVICE_NAME", "fuzeagent-mcp-server")
+)
+
+
+class _LoggerCompat:
+    """Keep structlog-style call sites while using shared structured logging."""
+
+    def info(self, message, **fields):
+        _telemetry_logger.info(fields, message)
+
+    def warning(self, message, **fields):
+        _telemetry_logger.warning(fields, message)
+
+    def error(self, message, **fields):
+        _telemetry_logger.error(fields, message)
+
+    def exception(self, message, **fields):
+        _telemetry_logger.error(fields, message)
+
+
+logger = _LoggerCompat()
 
 
 class FuzeAgentClient:
@@ -2587,6 +2607,7 @@ async def main():
         raise
     finally:
         await server.api_client.close()
+        _telemetry.shutdown()
 
 
 if __name__ == "__main__":

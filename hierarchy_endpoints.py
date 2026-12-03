@@ -7,6 +7,7 @@ and proxies other requests to the orchestrator
 import asyncio
 import asyncpg
 import json
+import logging
 import uuid
 import httpx
 from contextlib import asynccontextmanager
@@ -18,6 +19,15 @@ from typing import List, Optional, Dict, Set
 
 # Configuration
 import os
+
+try:
+    from telemetry_support import configure_telemetry, instrument_asgi
+except ImportError:  # direct repository imports
+    from services.orchestrator.telemetry_support import configure_telemetry, instrument_asgi
+
+if __name__ == "__main__":
+    _telemetry = configure_telemetry("fuzeagent-hierarchy-api")
+logger = logging.getLogger(__name__)
 # SECURITY (issue #6): do not ship a real-looking DB password as a default.
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5434/ai_context")
 ORCHESTRATOR_URL = os.getenv("ORCHESTRATOR_URL", "http://localhost:8000")
@@ -403,10 +413,7 @@ async def proxy_to_orchestrator(path: str, request: Request):
                 body = await request.body()
                 # Log the request for debugging
                 if path == "agents/from-template":
-                    print(f"DEBUG: Proxying agents/from-template request")
-                    print(f"DEBUG: URL: {url}")
-                    print(f"DEBUG: Body: {body.decode() if body else 'None'}")
-                    print(f"DEBUG: Headers: {dict(request.headers)}")
+                    logger.debug("Proxying agents/from-template request (%d bytes)", len(body or b""))
             
             # Forward the request
             response = await client.request(
@@ -443,14 +450,15 @@ async def proxy_to_orchestrator(path: str, request: Request):
             )
     
     except httpx.RequestError as e:
-        print(f"ERROR: RequestError in proxy: {str(e)}")
+        logger.warning("RequestError in hierarchy proxy: %s", e)
         raise HTTPException(status_code=503, detail=f"Failed to connect to orchestrator: {str(e)}")
     except Exception as e:
-        print(f"ERROR: Exception in proxy: {str(e)}")
-        import traceback
-        traceback.print_exc()
+        logger.exception("Unexpected exception in hierarchy proxy")
         raise HTTPException(status_code=500, detail=f"Proxy error: {str(e)}")
 
 if __name__ == "__main__":
     import uvicorn
+
+    # Wrap after routes are registered; this is the deployed hierarchy entrypoint.
+    app = instrument_asgi(app)
     uvicorn.run(app, host="0.0.0.0", port=8006)

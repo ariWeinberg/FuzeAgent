@@ -31,6 +31,8 @@ spec:
               containerPort: {{ .Values.hierarchyApi.port }}
           env:
             {{- include "fuzeagent.backendEnv" . | nindent 12 }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Values.telemetry.hierarchyServiceName | default "fuzeagent-hierarchy-api" | quote }}
             - name: ORCHESTRATOR_URL
               value: "http://orchestrator:{{ .Values.orchestrator.port }}"
           # hierarchy_endpoints.py exposes no /health route → probe the TCP port.

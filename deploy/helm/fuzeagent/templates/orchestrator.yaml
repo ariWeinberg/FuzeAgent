@@ -34,6 +34,8 @@ spec:
               containerPort: {{ .Values.orchestrator.port }}
           env:
             {{- include "fuzeagent.backendEnv" . | nindent 12 }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Values.telemetry.orchestratorServiceName | default "fuzeagent-orchestrator" | quote }}
             # The contract GET /openapi.yaml serves. Baked into the IMAGE
             # (services/orchestrator/contracts/openapi.yaml — a drift-checked
             # copy, because the image is built with `context:
