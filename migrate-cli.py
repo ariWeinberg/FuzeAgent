@@ -33,12 +33,12 @@ except ImportError as e:
     sys.exit(1)
 
 if __name__ == "__main__":
-    # Set default database URL for local development
-    if "DATABASE_URL" not in os.environ:
-        os.environ["DATABASE_URL"] = "postgresql://postgres:password@localhost:5434/ai_context"
-    
+    if not os.environ.get("DATABASE_URL"):
+        print("❌ DATABASE_URL is required; configure the FuzeInfra PostgreSQL connection")
+        sys.exit(2)
+
     print("🔧 FuzeAgent Migration CLI")
-    print(f"📍 Database: {os.environ.get('DATABASE_URL', 'Not set')}")
+    print("📍 Database: configured through DATABASE_URL (value hidden)")
     print(f"📁 Migrations: {os.environ.get('MIGRATIONS_DIR', 'Using default')}")
     print("-" * 50)
     

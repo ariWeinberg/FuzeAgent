@@ -21,7 +21,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Database connection
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:password@localhost:5432/ai_context")
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 # FastAPI app
 app = FastAPI(
@@ -149,6 +149,10 @@ class Goal(BaseModel):
 async def get_db_connection():
     """Get database connection"""
     try:
+        if not DATABASE_URL:
+            raise RuntimeError(
+                "DATABASE_URL is required; configure FuzeAgent's FuzeInfra PostgreSQL handoff"
+            )
         conn = await asyncpg.connect(DATABASE_URL)
         return conn
     except Exception as e:

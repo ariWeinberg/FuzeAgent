@@ -5,7 +5,7 @@ Services (in-namespace DNS, names match docker-compose):
   - hierarchy-api    : http://hierarchy-api:{{ .Values.hierarchyApi.port }}
   - ui               : http://ui:{{ .Values.ui.port }}
   - mcp-server       : http://mcp-server:{{ .Values.mcpServer.port }}
-  - postgres (pgvec) : postgres:{{ .Values.postgres.port }}/{{ .Values.postgres.database }}
+  - postgres         : FuzeInfra (connection delivered in Secret "{{ .Values.database.existingSecret }}")
   - redis            : redis:{{ .Values.redis.port }}
   - rabbitmq         : rabbitmq:{{ .Values.rabbitmq.port }} (mgmt {{ .Values.rabbitmq.managementPort }})
 
@@ -15,6 +15,6 @@ External (via Cloudflare tunnel → Traefik):
 {{- end }}
 
 Secrets come from the SealedSecret "{{ include "fuzeagent.secretName" . }}"
-(keys: POSTGRES_PASSWORD, RABBITMQ_PASSWORD, ANTHROPIC_API_KEY, OPENAI_API_KEY,
+(keys: RABBITMQ_PASSWORD, ANTHROPIC_API_KEY, OPENAI_API_KEY,
 GOOGLE_API_KEY, ENCRYPTION_KEY) + the "ghcr-pull" image-pull secret. Both are
 reconciled by the fuzeagent-sealed Argo application.

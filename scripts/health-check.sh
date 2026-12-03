@@ -53,7 +53,6 @@ check_container() {
 
 echo "🐳 Container Status Check"
 echo "-------------------------"
-check_container "PostgreSQL" "postgres"
 check_container "RabbitMQ" "rabbitmq" 
 check_container "Redis" "redis"
 check_container "Orchestrator" "orchestrator"
@@ -63,7 +62,6 @@ check_container "UI" "ui"
 echo ""
 echo "🌐 Port Connectivity Check"
 echo "---------------------------"
-check_port "PostgreSQL" "localhost" "5434"
 check_port "RabbitMQ AMQP" "localhost" "5673"
 check_port "RabbitMQ Management" "localhost" "15673"
 check_port "Redis" "localhost" "6380"
@@ -93,7 +91,7 @@ docker system df
 echo ""
 echo "📋 Service Logs (Last 5 lines each)"
 echo "------------------------------------"
-for service in postgres rabbitmq redis orchestrator hierarchy-api ui; do
+for service in rabbitmq redis orchestrator hierarchy-api ui; do
     echo "--- $service ---"
     docker-compose logs --tail=5 "$service" 2>/dev/null || echo "Service not found: $service"
     echo ""

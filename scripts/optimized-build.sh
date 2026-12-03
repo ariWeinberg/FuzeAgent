@@ -38,7 +38,7 @@ sleep 10
 
 # Health check for core services
 echo "🔍 Health checking services..."
-services=("postgres:5434" "rabbitmq:15673" "redis:6380")
+services=("rabbitmq:15673" "redis:6380")
 
 for service in "${services[@]}"; do
     IFS=':' read -r name port <<< "$service"

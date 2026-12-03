@@ -36,8 +36,8 @@ Required environment variables:
 ANTHROPIC_API_KEY=your-claude-api-key
 
 # Database
-POSTGRES_PASSWORD=secure-password
-DATABASE_URL=postgresql://postgres:password@postgres:5432/ai_context
+# DATABASE_URL is provided by FuzeInfra for deployed services.
+DATABASE_URL=<FuzeInfra-issued-connection-url>
 
 # Message Queue
 RABBITMQ_PASSWORD=secure-password
@@ -63,7 +63,7 @@ chmod +x setup.sh
 ```
 
 This script will:
-- Start PostgreSQL, RabbitMQ, and Redis containers
+- Configure DATABASE_URL from FuzeInfra; start RabbitMQ and Redis locally
 - Initialize the database schema
 - Start the orchestration service
 - Launch the management UI

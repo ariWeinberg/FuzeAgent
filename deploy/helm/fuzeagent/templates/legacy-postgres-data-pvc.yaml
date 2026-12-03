@@ -1,0 +1,23 @@
+{{- if .Values.legacyDatabaseData.preserve }}
+# Retain the old FuzeAgent Postgres data volume while the operator migrates
+# `ai_context` to FuzeInfra. The database Deployment and Service are gone; this
+# PVC is intentionally kept after chart changes so Argo cannot delete the data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.legacyDatabaseData.claimName }}
+  labels:
+    {{- include "fuzeagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: legacy-postgres-data
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- if .Values.legacyDatabaseData.storageClassName }}
+  storageClassName: {{ .Values.legacyDatabaseData.storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.legacyDatabaseData.storage }}
+{{- end }}

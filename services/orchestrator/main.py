@@ -69,7 +69,7 @@ except ImportError:
 from .agent_manager import AgentManager
 from .container_manager import ContainerConfig, ContainerStatus, container_manager
 from .context_service import ContextService
-from .database import get_db_connection
+from .database import get_database_url, get_db_connection
 from .knowledge_manager import DocumentMetadata, knowledge_manager
 from .rag_integration import RAGContext, rag_system
 from .sandbox_manager import AgentSandboxManager
@@ -418,9 +418,7 @@ class ProgressUpdateRequest(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    database_url = os.getenv(
-        "DATABASE_URL", "postgresql://postgres:password@postgres:5432/ai_context"
-    )
+    database_url = get_database_url()
 
     app.state.agent_manager = AgentManager(database_url)
     app.state.task_queue = TaskQueue()
@@ -2745,10 +2743,7 @@ async def get_knowledge_notifications(
 
         # Initialize notification service if not already done
         if not hasattr(app.state, "notification_service"):
-            database_url = os.getenv(
-                "DATABASE_URL",
-                "postgresql://postgres:password@postgres:5432/ai_context",
-            )
+            database_url = get_database_url()
             app.state.notification_service = KnowledgeNotificationService(database_url)
             await app.state.notification_service.initialize()
 
@@ -2917,10 +2912,7 @@ async def add_organizational_knowledge(
 
         # Initialize services if not already done
         if not hasattr(app.state, "org_rag_manager"):
-            database_url = os.getenv(
-                "DATABASE_URL",
-                "postgresql://postgres:password@postgres:5432/ai_context",
-            )
+            database_url = get_database_url()
             app.state.org_rag_manager = OrganizationRAGManager(database_url)
             await app.state.org_rag_manager.initialize()
 
@@ -3057,10 +3049,7 @@ async def get_enhanced_context_for_agent(
 
         # Initialize context enhancement service if needed
         if not hasattr(app.state, "context_enhancement_service"):
-            database_url = os.getenv(
-                "DATABASE_URL",
-                "postgresql://postgres:password@postgres:5432/ai_context",
-            )
+            database_url = get_database_url()
             # These would be initialized in the lifespan
             if hasattr(app.state, "org_rag_manager") and hasattr(
                 app.state, "team_knowledge_manager"

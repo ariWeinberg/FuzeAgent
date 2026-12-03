@@ -11,23 +11,14 @@ import asyncpg
 import os
 from typing import List, Dict, Any
 
-# Database connection parameters
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = os.getenv("DB_PORT", "5432")
-DB_NAME = os.getenv("DB_NAME", "ai_context")
-DB_USER = os.getenv("DB_USER", "postgres")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "password")
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 async def connect_to_database():
     """Create a connection to the database"""
     try:
-        conn = await asyncpg.connect(
-            host=DB_HOST,
-            port=DB_PORT,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            database=DB_NAME
-        )
+        if not DATABASE_URL:
+            raise RuntimeError("DATABASE_URL must point to FuzeInfra PostgreSQL")
+        conn = await asyncpg.connect(DATABASE_URL)
         print("✅ Successfully connected to the database")
         return conn
     except Exception as e:
