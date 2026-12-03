@@ -35,7 +35,30 @@ DATABASE_URL / RABBITMQ_URL via $(VAR) interpolation (same-container env expansi
 Service names match docker-compose (postgres/redis/rabbitmq) so the app's hardcoded
 hosts + the orchestrator entrypoint waits resolve in-namespace.
 */}}
+{{- define "fuzeagent.telemetryEnv" -}}
+- name: LOG_LEVEL
+  value: {{ .Values.telemetry.logLevel | default "info" | quote }}
+{{- with .Values.telemetry.otelExporterOtlpEndpoint }}
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.telemetry.otelExporterOtlpProtocol }}
+- name: OTEL_EXPORTER_OTLP_PROTOCOL
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.telemetry.otelTracesSampler }}
+- name: OTEL_TRACES_SAMPLER
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.telemetry.otelTracesSamplerArg }}
+- name: OTEL_TRACES_SAMPLER_ARG
+  value: {{ . | quote }}
+{{- end }}
+{{- end -}}
+
 {{- define "fuzeagent.backendEnv" -}}
+{{ include "fuzeagent.telemetryEnv" . }}
+
 - name: POSTGRES_PASSWORD
   valueFrom:
     secretKeyRef:

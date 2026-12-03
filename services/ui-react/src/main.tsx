@@ -1,3 +1,19 @@
+import {
+  initBrowserRum,
+  initBrowserTelemetry,
+} from '@izzywdev/fuzefront-telemetry/browser'
+
+const uiRelease = import.meta.env.VITE_APP_RELEASE || import.meta.env.MODE
+initBrowserTelemetry({
+  serviceName: 'fuzeagent-ui',
+  serviceVersion: uiRelease,
+})
+initBrowserRum({
+  serviceName: 'fuzeagent-ui',
+  release: uiRelease,
+  endpoint: `${import.meta.env.BASE_URL}api/v1/rum`,
+})
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'

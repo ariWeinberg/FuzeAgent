@@ -1,3 +1,14 @@
+telemetry:
+  logLevel: info
+  orchestratorServiceName: fuzeagent-orchestrator
+  hierarchyServiceName: fuzeagent-hierarchy-api
+  mcpServiceName: fuzeagent-mcp-server
+  # Set these in the environment-specific values file when an OTLP collector is available.
+  otelExporterOtlpEndpoint: ""
+  otelExporterOtlpProtocol: ""
+  otelTracesSampler: ""
+  otelTracesSamplerArg: ""
+
 # ServiceAccount + RBAC for the orchestrator (creates/deletes k8s Jobs for claude-runner).
 serviceAccount:
   # Set to true to create the ServiceAccount, Role, and RoleBinding.

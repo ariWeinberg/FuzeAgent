@@ -3,12 +3,17 @@ FROM python:3.11-slim
 # Set working directory
 WORKDIR /app
 
+# The shared telemetry package is installed from its pinned FuzeFront source ref.
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install dependencies
 COPY requirements-hierarchy.txt .
 RUN pip install --no-cache-dir -r requirements-hierarchy.txt
 
 # Copy the auth module (shared with orchestrator) and the hierarchy API
 COPY services/orchestrator/auth.py .
+COPY services/orchestrator/telemetry_support.py services/orchestrator/telemetry_support.py
 COPY hierarchy_endpoints.py .
 
 # Expose port

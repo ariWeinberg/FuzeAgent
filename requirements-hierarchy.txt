@@ -3,3 +3,5 @@ uvicorn[standard]==0.24.0
 asyncpg==0.29.0
 httpx==0.25.2
 pydantic==2.5.0
+# Shared FuzeFront OpenTelemetry tracing and structured logging
+fuzefront-telemetry @ git+https://github.com/FuzeOne/FuzeFront.git@f5023162433f85f1fdfda1084b832dc264f0cb0d#subdirectory=packages/telemetry-py

@@ -30,6 +30,9 @@ spec:
             - name: http
               containerPort: {{ .Values.mcpServer.port }}
           env:
+            {{- include "fuzeagent.telemetryEnv" . | nindent 12 }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Values.telemetry.mcpServiceName | default "fuzeagent-mcp-server" | quote }}
             - name: FUZEAGENT_API_URL
               value: "http://hierarchy-api:{{ .Values.hierarchyApi.port }}"
             - name: PYTHONUNBUFFERED

@@ -8,6 +8,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
+try:
+    from telemetry_support import configure_telemetry, instrument_asgi
+except ImportError:
+    from .telemetry_support import configure_telemetry, instrument_asgi
+
+_telemetry = configure_telemetry("fuzeagent-orchestrator")
+
 import jwt
 from fastapi import (
     Body,
@@ -29,6 +36,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from hierarchy_endpoints import router as hierarchy_router
+
+try:
+    from rum import router as rum_router
+except ImportError:
+    from .rum import router as rum_router
 
 try:
     from .image_registry_router import brain_router
@@ -527,7 +539,7 @@ async def lifespan(app: FastAPI):
             },
         )
     except Exception as e:
-        print(f"Warning: Could not create IzzyAI CEO: {e}")
+        logger.warning("Could not create IzzyAI CEO: %s", e)
 
     # FuzeFront "build your application" API (release flag fuzeagent.app-builds.enabled,
     # default OFF). Resumes unfinished sessions + the status-callback outbox.
@@ -694,6 +706,7 @@ app.include_router(app_builds_router)
 app.include_router(incident_webhook_router)
 # Agent Lifecycle REST API & Streaming Session Management (A-F)
 app.include_router(agent_lifecycle_router)
+app.include_router(rum_router)
 
 
 # Health check endpoint
@@ -807,7 +820,7 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.send_json(updates)
             await asyncio.sleep(1)
     except Exception as e:
-        print(f"WebSocket error: {e}")
+        logger.error("WebSocket error: %s", e)
     finally:
         await websocket.close()
 
@@ -845,7 +858,7 @@ async def task_websocket_endpoint(websocket: WebSocket, task_id: str):
             await asyncio.sleep(2)  # Update every 2 seconds
 
     except Exception as e:
-        print(f"Task WebSocket error for {task_id}: {e}")
+        logger.error("Task WebSocket error for %s: %s", task_id, e)
     finally:
         await websocket.close()
 
@@ -917,7 +930,7 @@ async def conversation_websocket_endpoint(websocket: WebSocket, task_id: str):
                 )
 
     except Exception as e:
-        print(f"Conversation WebSocket error for {task_id}: {e}")
+        logger.error("Conversation WebSocket error for %s: %s", task_id, e)
     finally:
         await websocket.close()
 
@@ -1021,7 +1034,7 @@ async def file_operations_websocket_endpoint(websocket: WebSocket, task_id: str)
         )
 
     except Exception as e:
-        print(f"File operations WebSocket error for {task_id}: {e}")
+        logger.error("File operations WebSocket error for %s: %s", task_id, e)
     finally:
         await websocket.close()
 
@@ -2343,7 +2356,7 @@ async def coordination_websocket_endpoint(websocket: WebSocket, session_id: str)
                 )
 
     except Exception as e:
-        print(f"Coordination WebSocket error for {session_id}: {e}")
+        logger.error("Coordination WebSocket error for %s: %s", session_id, e)
     finally:
         await websocket.close()
 
@@ -5923,3 +5936,7 @@ async def get_agent_tasks_list(agent_id: str):
     except Exception as e:
         logger.error(f"Error getting tasks for agent {agent_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# Wrap after all FastAPI route registration so unhandled 500 responses are traced.
+app = instrument_asgi(app)
