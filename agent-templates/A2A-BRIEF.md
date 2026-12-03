@@ -120,12 +120,10 @@ missed this.
 
 ## Landmines (each of these has already bitten this codebase)
 
-- **`services/orchestrator/a2a_protocol.py` (794 lines) already exists in FuzeAgent and is a
-  DECOY.** It has the right *concepts* (`AgentCard`, `A2ATask`, registry, Postgres task tables) but
-  **no `jsonrpc`, no `/.well-known/`** — it is bespoke and shares only the *name* with the standard.
-  It will not interoperate with any A2A client/SDK. Read it for concepts; do **not** treat it as the
-  protocol, and do not assume "A2A" in this repo means the standard. Reconciling it is a follow-up
-  (see `agent-templates/INTEGRATION.md`), **not** your contract PR.
+- The former bespoke `services/orchestrator/a2a_protocol.py` prototype was retired under #76.
+  It was not compatible with the open A2A standard; the standards-based runtime lives under
+  `agent-templates/a2a/` and remains separately deployed. See `agent-templates/INTEGRATION.md`
+  for the remaining integration boundary.
 - **FuzeAgent's CI is RED on `main`** and not your fault: flake8 `F821` (undefined `HTTPException`
   in `agent_manager.py`; `DatabaseManager` in `hierarchy_endpoints.py`), `test-backend` fails on
   `TypeError: 'Connection' object does not support the asynchronous context manager protocol`, and
