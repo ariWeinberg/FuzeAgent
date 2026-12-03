@@ -1,4 +1,8 @@
 {{- if and .Values.federatedMount.enabled .Values.ui.enabled }}
+{{- $middlewareName := printf "%s-federated-mount-strip-prefix" (include "fuzeagent.fullname" .) -}}
+{{- $middlewareRef := printf "%s-%s@kubernetescrd" .Release.Namespace $middlewareName -}}
+{{- $annotations := deepCopy (.Values.federatedMount.annotations | default dict) -}}
+{{- $_ := set $annotations "traefik.ingress.kubernetes.io/router.middlewares" $middlewareRef -}}
 {{/*
 Same-origin FuzeFront-portal mount for the UI's Module-Federation remote.
 
@@ -17,9 +21,9 @@ Service in its own namespace, and `ui` runs in `fuzeagent` (its own Argo
 Application). The cluster-wide Traefik controller routes it; no FuzeInfra
 change is needed.
 
-PASS-THROUGH, not rewrite: the UI's build `base` MUST be /apps/fuzeagent/
-(services/ui-react/vite.config.ts) so nginx already serves assets under that
-prefix — deliberately NO strip-prefix middleware/annotation here. The slug is
+The UI build `base` is /apps/fuzeagent/ (services/ui-react/vite.config.ts). The
+Ingress strips this prefix before forwarding to nginx, which also serves the
+same build at its root for the standalone app. The slug is
 "fuzeagent", not "agent": the FuzeFront portal derives the mount path from the
 app's NAME in the portal database (backend/src/routes/appRegistry.ts:53 —
 `row.name.toLowerCase().replace(/[^a-z0-9-]/g, '-')`), not from this repo's own
@@ -40,10 +44,8 @@ metadata:
   name: {{ include "fuzeagent.fullname" . }}-federated-mount
   labels:
     {{- include "fuzeagent.labels" . | nindent 4 }}
-  {{- with .Values.federatedMount.annotations }}
   annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- toYaml $annotations | nindent 4 }}
 spec:
   {{- with .Values.federatedMount.className }}
   ingressClassName: {{ . }}
@@ -59,4 +61,15 @@ spec:
                 name: ui
                 port:
                   number: {{ .Values.ui.port }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ $middlewareName }}
+  labels:
+    {{- include "fuzeagent.labels" . | nindent 4 }}
+spec:
+  stripPrefix:
+    prefixes:
+      - {{ .Values.federatedMount.path | quote }}
 {{- end }}
