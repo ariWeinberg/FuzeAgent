@@ -8,6 +8,7 @@ metadata:
     app.kubernetes.io/component: hierarchy-api
 spec:
   replicas: {{ .Values.hierarchyApi.replicas }}
+  revisionHistoryLimit: 10
   selector:
     matchLabels:
       app.kubernetes.io/part-of: fuzeagent

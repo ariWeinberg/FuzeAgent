@@ -24,6 +24,7 @@ metadata:
     app.kubernetes.io/component: postgres
 spec:
   replicas: 1
+  revisionHistoryLimit: 10
   strategy:
     type: Recreate  # RWO PVC — never run two pods against the same volume.
   selector:
@@ -36,6 +37,10 @@ spec:
         app.kubernetes.io/part-of: fuzeagent
         app.kubernetes.io/component: postgres
     spec:
+      {{- with .Values.postgres.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: postgres
           image: {{ .Values.postgres.image }}

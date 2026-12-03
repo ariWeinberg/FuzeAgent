@@ -83,10 +83,14 @@ federatedMount:
 postgres:
   storageClassName: local-path
   claimName: postgres-data-v2
+  nodeSelector:
+    node.longhorn.io/create-default-disk: "true"
 
 redis:
   storageClassName: local-path
   claimName: redis-data-v2
+  nodeSelector:
+    node.longhorn.io/create-default-disk: "true"
 
 rabbitmq:
   storageClassName: local-path
