@@ -117,6 +117,18 @@ spec:
               value: /config/values.json
             - name: A2A_REPOS_DIR
               value: /repos
+            {{- if .Values.deploy.tenantRegistryUrl }}
+            - name: A2A_TENANT_REGISTRY_URL
+              value: {{ .Values.deploy.tenantRegistryUrl | quote }}
+            {{- with .Values.deploy.registryTokenSecretRef }}
+            - name: A2A_TENANT_REGISTRY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .key }}
+                  optional: true
+            {{- end }}
+            {{- end }}
             - name: AGENT_PROVIDER
               value: {{ .Values.deploy.agentProvider | quote }}
             - name: FUZE_STATE_DIR

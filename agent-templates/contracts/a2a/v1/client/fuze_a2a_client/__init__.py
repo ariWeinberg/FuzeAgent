@@ -34,11 +34,13 @@ from .registration_models import (
     RegisteredTenant,
     RegisterTenantRequest,
     RegisterTenantResponse,
+    RoleAuthorization,
+    TenantAuthorization,
     TenantList,
 )
 from .wire_models import Artifact, Message, Part, Role, Task, TaskState, TaskStatus
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 
 __all__ = [
     "A2AClient",
@@ -50,6 +52,8 @@ __all__ = [
     "RegisterTenantRequest",
     "RegisteredTenant",
     "RegisterTenantResponse",
+    "RoleAuthorization",
+    "TenantAuthorization",
     "TenantList",
     "A2A_VERSION",
     "WELL_KNOWN_CARD_PATH",

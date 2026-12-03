@@ -91,6 +91,23 @@ class Provider(BaseModel):
     """
 
 
+class RoleAuthorization(BaseModel):
+    """Callee-owned visibility and scope policy for one served role."""
+
+    model_config = ConfigDict(extra='forbid')
+    publish: bool
+    extendedOnly: bool
+    scopes: list[str]
+
+
+class TenantAuthorization(BaseModel):
+    """The callee's `providesTo` grant and policy for its own roles."""
+
+    model_config = ConfigDict(extra='forbid')
+    providesTo: list[str]
+    roles: dict[str, RoleAuthorization]
+
+
 class ProtocolBinding(StrEnum):
     """
     Open string. Core values: JSONRPC, GRPC, HTTP+JSON. Fuze v1 permits only JSONRPC.
@@ -327,6 +344,10 @@ class RegisterTenantRequest(BaseModel):
     """
     The roles projected into card `skills`. Kept in the record so the adapter can resolve an incoming skill id back to a role; the card already encodes the skills but the join set is stored explicitly.
     """
+    roleDefinitions: dict[str, dict[str, Any]]
+    """Private role.json documents used to provision the tenant's agents."""
+    authz: TenantAuthorization
+    """Callee-owned providesTo, role-visibility and scope policy."""
     external: bool | None = False
     """
     Published through the Cloudflare tunnel with an https interface URL. MUST be false for exec-tier tenants (card-projection.md §5).
@@ -358,6 +379,8 @@ class RegisteredTenant(BaseModel):
     """
     entryRole: RoleKey
     servingRoles: list[RoleKey] = Field(..., min_length=1)
+    roleDefinitions: dict[str, dict[str, Any]]
+    authz: TenantAuthorization
     external: bool
     """
     See RegisterTenantRequest.external.

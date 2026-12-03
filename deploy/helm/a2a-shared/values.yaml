@@ -103,6 +103,8 @@ deploy:
   ingressClassName: traefik
   # Managed-Agents provider id set as AGENT_PROVIDER (runtime.build_from_env default).
   agentProvider: anthropic
+  tenantRegistryUrl: ""
+  registryTokenSecretRef: null
   # Static-card topology: path inside the container where the pre-generated agent card
   # JSON file lives (e.g. /app/agent-card.json). When set, the server serves this file
   # directly at /.well-known/agent-card.json without projecting from a cloned repo.

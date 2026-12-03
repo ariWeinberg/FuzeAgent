@@ -47,6 +47,9 @@ class TenantConfig:
     serving_roles: tuple[str, ...] = ()
     external: bool = False
     provider: ProviderBinding = field(default_factory=ProviderBinding)
+    role_definitions: dict[str, dict[str, Any]] = field(default_factory=dict)
+    authz: dict[str, Any] = field(default_factory=dict)
+    card: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -93,6 +96,9 @@ def _tenant(d: dict) -> TenantConfig:
         serving_roles=tuple(d.get("servingRoles") or ()),
         external=bool(d.get("external", False)),
         provider=_provider(d.get("provider")),
+        role_definitions=dict(d.get("roleDefinitions") or d.get("role_definitions") or {}),
+        authz=dict(d.get("authz") or {}),
+        card=d.get("card"),
     )
 
 

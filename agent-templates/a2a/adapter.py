@@ -14,6 +14,7 @@ the callee may reject); it is NEVER trusted for authorization (authz.md §1).
 from __future__ import annotations
 
 import json
+import copy
 import threading
 import uuid
 from typing import Any, Callable, Iterator, Protocol
@@ -104,10 +105,12 @@ class A2AAdapter:
         *,
         signer: cg.Signer | None = None,
         environment_resolver: EnvironmentIdResolver | None = None,
+        tenant_resolver: Callable[[str], TenantConfig | None] | None = None,
     ):
         self.config = config
         self.provider = provider
         self.resolve_repo = repo_resolver
+        self.resolve_tenant = tenant_resolver or config.tenant
         self.signer = signer
         self.store = SessionStore()
         # Constructed once per adapter/process (caches both the environments/*.json
@@ -122,12 +125,29 @@ class A2AAdapter:
     # cards
     # ------------------------------------------------------------------ #
     def _tenant_or_none(self, tenant_name: str | None) -> TenantConfig | None:
-        return self.config.tenant(tenant_name) if tenant_name else None
+        return self.resolve_tenant(tenant_name) if tenant_name else None
 
     def _issuer(self) -> str:
         return self.config.auth.oidc_issuer_url if self.config.auth else cg.DEFAULT_ISSUER
 
     def _card_for(self, tenant: TenantConfig, *, visibility: str) -> dict:
+        if tenant.card is not None:
+            card = copy.deepcopy(tenant.card)
+            policies = tenant.authz.get("roles") or {}
+            if visibility == "public":
+                card["skills"] = [
+                    skill for skill in card.get("skills", [])
+                    if policies.get(skill.get("id"), {}).get("publish") is True
+                    and policies.get(skill.get("id"), {}).get("extendedOnly") is not True
+                ]
+            else:
+                card["skills"] = [
+                    skill for skill in card.get("skills", [])
+                    if skill.get("id") in policies
+                ]
+            if not card["skills"]:
+                raise we.task_not_found()
+            return cg.sign_card(card, self.signer)
         manifest, roles = self.resolve_repo(tenant)
         # Every card THIS pod serves must advertise THIS pod's endpoint. On the shared
         # server `in_cluster_url` is unset and the generator falls back to the shared

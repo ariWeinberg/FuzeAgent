@@ -5,6 +5,14 @@ serviceAccount:
   # Override the generated name; leave empty to use <release>-orchestrator.
   name: ""
 
+a2aRegistry:
+  enabled: false
+  oidcIssuerUrl: ""
+  oidcDiscoveryUrl: ""
+  audience: a2a
+  callerClaim: repo
+  serviceTokenSecretRef: null
+
 # =============================================================================
 # FuzeAgent default values (local/dev shape). Production overrides live in
 # values-prod.yaml (GHCR image tags rewritten by release.yml, prod ingress host).

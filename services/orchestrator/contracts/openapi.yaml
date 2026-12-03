@@ -5838,6 +5838,62 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AgentBrainsHierarchy" }
 
+  /a2a/tenants/register:
+    post:
+      operationId: registerA2ATenant
+      tags: [A2A Registry]
+      summary: Self-register an A2A tenant
+      description: >-
+        OIDC-authenticated idempotent upsert. The verified repo claim must match the
+        tenant and repo in the request; a repository may register only itself. Cards
+        are validated against the frozen A2A card and Fuze profile schemas.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "a2a/v1/schema/tenant-registration.schema.json#/$defs/RegisterTenantRequest" }
+      responses:
+        "200": { description: Existing registration updated }
+        "201": { description: Tenant registered }
+        "401": { description: Missing or invalid OIDC bearer }
+        "403": { description: Token identity does not own this tenant }
+        "422": { description: Invalid registration or Agent Card }
+  /a2a/tenants:
+    get:
+      operationId: listA2ATenants
+      tags: [A2A Registry]
+      summary: Read registered A2A tenants
+      description: Service-token-authenticated registry read for the shared A2A server.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: enabled
+          in: query
+          required: false
+          schema: { type: boolean }
+      responses:
+        "200": { description: Complete registered tenant set }
+        "401": { description: Missing or invalid registry service token }
+        "503": { description: Registry read credential is not configured }
+  /a2a/tenants/{tenant}:
+    get:
+      operationId: getA2ATenant
+      tags: [A2A Registry]
+      summary: Read one registered A2A tenant
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: tenant
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Registered tenant record }
+        "401": { description: Missing or invalid registry service token }
+        "404": { description: Tenant not found }
+
 components:
   securitySchemes:
     bearerAuth:
