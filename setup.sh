@@ -5,15 +5,15 @@ echo "🚀 Setting up AI Team Infrastructure..."
 
 # Check prerequisites
 command -v docker >/dev/null 2>&1 || { echo "Docker is required but not installed. Aborting." >&2; exit 1; }
-command -v docker-compose >/dev/null 2>&1 || { echo "Docker Compose is required but not installed. Aborting." >&2; exit 1; }
+docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is required but not installed. Aborting." >&2; exit 1; }
 
 # Check if .env exists, if not create from example
 if [ ! -f .env ]; then
     echo "📝 Creating .env file from template..."
     
-    # Generate .env file with secure passwords
+    # Generate local app credentials. PostgreSQL is provided by FuzeInfra.
     cat > .env << EOF
-POSTGRES_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
+DATABASE_URL=
 RABBITMQ_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
 REDIS_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
 ANTHROPIC_API_KEY=your-api-key-here
@@ -27,41 +27,28 @@ EOF
     
     echo "⚠️  Please add your ANTHROPIC_API_KEY to .env file before continuing"
     echo "   Edit .env and replace 'your-api-key-here' with your actual API key"
+    echo "   Set DATABASE_URL to the per-service URL provided by FuzeInfra"
     read -p "Press Enter when you've added your API key..."
 fi
 
-# Build base images
-echo "🔨 Building base images..."
-docker-compose build --no-cache
+if ! grep -q '^DATABASE_URL=.' .env; then
+    echo "Set DATABASE_URL in .env to the FuzeInfra PostgreSQL URL before starting FuzeAgent." >&2
+    exit 1
+fi
 
-# Create network
-echo "🌐 Creating Docker network..."
-docker network create ai-team-network 2>/dev/null || echo "Network already exists"
-
-# Initialize database
-echo "💾 Initializing database..."
-docker-compose up -d postgres
-echo "⏳ Waiting for PostgreSQL to be ready..."
-sleep 10
-
-# Check if database is ready
-until docker-compose exec postgres pg_isready -U postgres; do
-    echo "⏳ Waiting for database..."
-    sleep 2
-done
-
-echo "✅ Database is ready"
+echo "🔨 Building application images..."
+docker compose build
 
 # Start core services
 echo "🎯 Starting core services..."
-docker-compose up -d rabbitmq redis
+docker compose up -d rabbitmq redis
 
 echo "⏳ Waiting for services to be ready..."
 sleep 15
 
 # Start orchestrator
 echo "🤖 Starting orchestrator..."
-docker-compose up -d orchestrator
+docker compose up -d orchestrator
 
 echo "⏳ Waiting for orchestrator to be ready..."
 sleep 10
@@ -96,7 +83,7 @@ echo ""
 echo "✅ Setup complete!"
 echo ""
 echo "📊 Services Status:"
-echo "   • Database (PostgreSQL): http://localhost:5432"
+echo "   • Database: FuzeInfra PostgreSQL (configured by DATABASE_URL)"
 echo "   • Message Queue (RabbitMQ): http://localhost:15672 (admin/[password from .env])"
 echo "   • Cache (Redis): localhost:6379"
 echo "   • Orchestrator API: http://localhost:8000"

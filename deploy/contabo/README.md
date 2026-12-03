@@ -8,9 +8,11 @@ reconciles them. We never `kubectl apply` to prod.
 - `sealed/` — Bitnami **SealedSecrets** (ciphertext only). Synced by the
   `fuzeagent-sealed` Argo application (`deploy/argocd/applications/fuzeagent-sealed.yaml`)
   into the `fuzeagent` namespace.
-  - `fuzeagent-secrets.yaml` — app env: `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`,
+  - `fuzeagent-secrets.yaml` — app env: `RABBITMQ_PASSWORD`,
     `JWT_SECRET`, `ENCRYPTION_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
     `GOOGLE_API_KEY`. Consumed via `secret.existingSecret: fuzeagent-secrets`.
+  - `fuzeagent-db.yaml` — FuzeInfra handoff Secret with `DATABASE_URL`,
+    separate from the app SealedSecret. Never seal or generate DB credentials here.
   - `ghcr-pull.yaml` — GHCR image-pull secret (name **must** match
     `imagePullSecrets` in `values-prod.yaml` = `ghcr-pull`).
 

@@ -27,8 +27,8 @@ spec:
         - name: orchestrator
           image: "{{ .Values.orchestrator.image.repository }}:{{ .Values.orchestrator.image.tag }}"
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
-          # Uses the image ENTRYPOINT (entrypoint.sh): waits for postgres/redis/
-          # rabbitmq, runs migrations incl. CREATE EXTENSION vector, then uvicorn.
+          # Uses the image ENTRYPOINT (entrypoint.sh): waits for the configured
+          # FuzeInfra database plus local Redis/RabbitMQ, runs migrations, then uvicorn.
           ports:
             - name: http
               containerPort: {{ .Values.orchestrator.port }}

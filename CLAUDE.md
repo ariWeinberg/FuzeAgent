@@ -77,8 +77,8 @@ FuzeAgent is an AI team orchestration platform that creates and manages autonomo
 # Quick setup (run first time)
 ./setup.sh
 
-# Start core infrastructure
-docker-compose up -d postgres rabbitmq redis
+# Configure DATABASE_URL from the FuzeInfra handoff and start local app dependencies
+docker-compose up -d rabbitmq redis
 
 # Start orchestration service
 docker-compose up -d orchestrator
@@ -187,17 +187,12 @@ curl -X POST http://localhost:8000/agents/{agent_id}/tasks \
 
 ### Database Operations
 ```bash
-# Connect to PostgreSQL
-docker-compose exec postgres psql -U postgres -d ai_context
+# PostgreSQL is owned by FuzeInfra; connect with the per-service DATABASE_URL.
 
 # Run database migrations (when implemented)
 docker-compose exec orchestrator python -m alembic upgrade head
 
-# Backup database
-docker-compose exec postgres pg_dump -U postgres ai_context > backup.sql
-
-# Restore database
-docker-compose exec -T postgres psql -U postgres ai_context < backup.sql
+# Backup/restore operations are managed through FuzeInfra procedures.
 ```
 
 ### Development Workflow
@@ -590,8 +585,7 @@ OPENAI_API_KEY=your-openai-api-key
 ENCRYPTION_KEY=your-base64-encoded-encryption-key
 
 # Database
-POSTGRES_PASSWORD=secure-password
-DATABASE_URL=postgresql://postgres:password@postgres:5432/ai_context
+DATABASE_URL=<per-service URL issued by FuzeInfra>
 
 # Message Queue
 RABBITMQ_PASSWORD=secure-password
@@ -708,10 +702,10 @@ JWT_SECRET=your-jwt-secret
 - Clear browser cache and refresh
 
 **Database Connection Issues**
-- Ensure PostgreSQL is running: `docker-compose ps postgres`
-- Check database URL in environment variables
+- Ensure FuzeInfra has provisioned the FuzeAgent database and credential handoff
+- Check `DATABASE_URL` is set from that handoff
 - Verify pgvector extension is installed
-- Test connection: `docker-compose exec postgres psql -U postgres -d ai_context`
+- Test from the app network with `services/database_service/test_connection.py`
 
 ### Performance Optimization
 - Monitor agent utilization via Grafana dashboards

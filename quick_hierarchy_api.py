@@ -14,7 +14,10 @@ import uuid
 import os
 
 # Database connection
-DATABASE_URL = "postgresql://postgres:J7hplO7vKnbUsKDAsxpe4t9C0@localhost:5434/ai_context"
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL must be provided by the FuzeInfra handoff")
 
 app = FastAPI(title="FuzeAgent Hierarchy API", version="1.0.0")
 

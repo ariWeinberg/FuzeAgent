@@ -30,10 +30,9 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 
 {{/*
 Shared DB/queue/cache env vars for the backend services (orchestrator, hierarchy-api).
-POSTGRES_PASSWORD / RABBITMQ_PASSWORD come from the SealedSecret and are referenced by
-DATABASE_URL / RABBITMQ_URL via $(VAR) interpolation (same-container env expansion).
-Service names match docker-compose (postgres/redis/rabbitmq) so the app's hardcoded
-hosts + the orchestrator entrypoint waits resolve in-namespace.
+DATABASE_URL comes from the FuzeInfra handoff Secret. RABBITMQ_PASSWORD comes from
+the app SealedSecret and is referenced by RABBITMQ_URL via $(VAR) interpolation.
+Redis and RabbitMQ remain in this namespace; PostgreSQL is the FuzeInfra service.
 */}}
 {{- define "fuzeagent.telemetryEnv" -}}
 - name: LOG_LEVEL
@@ -59,18 +58,16 @@ hosts + the orchestrator entrypoint waits resolve in-namespace.
 {{- define "fuzeagent.backendEnv" -}}
 {{ include "fuzeagent.telemetryEnv" . }}
 
-- name: POSTGRES_PASSWORD
-  valueFrom:
-    secretKeyRef:
-      name: {{ include "fuzeagent.secretName" . }}
-      key: POSTGRES_PASSWORD
 - name: RABBITMQ_PASSWORD
   valueFrom:
     secretKeyRef:
       name: {{ include "fuzeagent.secretName" . }}
       key: RABBITMQ_PASSWORD
 - name: DATABASE_URL
-  value: "postgresql://{{ .Values.postgres.user }}:$(POSTGRES_PASSWORD)@postgres:{{ .Values.postgres.port }}/{{ .Values.postgres.database }}"
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.database.existingSecret }}
+      key: DATABASE_URL
 - name: REDIS_URL
   value: "redis://redis:{{ .Values.redis.port }}"
 - name: RABBITMQ_URL

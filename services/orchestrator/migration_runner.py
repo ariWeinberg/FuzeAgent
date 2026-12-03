@@ -164,9 +164,10 @@ class MigrationRunner:
 
 async def main():
     """Main CLI interface"""
-    database_url = os.getenv(
-        "DATABASE_URL", "postgresql://postgres:password@localhost:5434/ai_context"
-    )
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        print("DATABASE_URL is required; configure the FuzeInfra PostgreSQL connection")
+        sys.exit(2)
 
     if len(sys.argv) < 2:
         print("Usage: python migration_runner.py [migrate|rollback|status]")

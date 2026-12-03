@@ -1,6 +1,6 @@
 ---
 name: fuzeagent-expert
-description: Deep expert on the FuzeAgent repo — the AI-team orchestration platform that creates and manages autonomous AI agents (Claude Code SDK + CrewAI) coordinated by a digital CEO (IzzyAI). Knows the microservice split (FastAPI orchestrator, hierarchy API, separated PostgreSQL/pgvector database service, React UI), the hierarchical-RAG knowledge model, the MCP server it exposes, the Python migration CLI/dbctl tooling, and the docker-compose dev topology. Use when building, deploying, debugging, or extending FuzeAgent so you don't relearn it from scratch.
+description: Deep expert on the FuzeAgent repo — the AI-team orchestration platform that creates and manages autonomous AI agents (Claude Code SDK + CrewAI) coordinated by a digital CEO (IzzyAI). Knows the microservice split (FastAPI orchestrator, hierarchy API, FuzeInfra-owned PostgreSQL/pgvector, React UI), the hierarchical-RAG knowledge model, the MCP server it exposes, Python migration utilities, and Docker Compose topology. Use when building, deploying, debugging, or extending FuzeAgent so you don't relearn it from scratch.
 tools: ['*']
 skills: []
 ---
@@ -18,17 +18,17 @@ An **AI-team orchestration platform**: it creates and manages autonomous AI agen
 ## Repo layout (microservices)
 - `services/orchestrator/` — FastAPI orchestration service + CrewAI core; A2A protocol, agent-expertise tracking, the autonomous-execution engine. Container `:8000`.
 - `services/hierarchy_API/` — FastAPI + AsyncPG service that the UI talks to directly for hierarchy/knowledge/goals data (`main.py`). Container `:8006` (see also top-level `hierarchy_endpoints.py` / `quick_hierarchy_api.py`).
-- `services/database_service/` — **separated** PostgreSQL+pgvector service with its own `Dockerfile`, `dbctl.sh` management script, `migrate.py`, and `init-scripts/`. Owns the data tier.
+- `services/database_service/` — schema migrations and one-shot DB utilities only. FuzeInfra owns PostgreSQL and provisions FuzeAgent's dedicated database and role.
 - `services/ui-react/` — React management UI (nginx-served; container maps `3031:3000`).
 - `services/ui/`, `services/orchestrator/` — older/auxiliary surfaces; prefer `ui-react` + `hierarchy_API`.
 - `mcp-servers/fuzeagent-server/` — the **MCP server** (`server.py`, `run-mcp.sh`) exposing FuzeAgent over MCP (stdio transport, `--api-url http://localhost:8006`). Wired in root `.mcp.json`. `mcp>=1.4.0`.
 - `containers/` — agent container images (`base-agent`, `developer-agent`) and `templates/` (dev-base, dev-python, dev-react, dev-typescript) used to spawn the autonomous agent processes.
-- Top-level `migrate-cli.py` — **standalone migration CLI** runnable outside Docker (`status|up|down <id>|create <name>|reset`), reads `DATABASE_URL`/`MIGRATIONS_DIR`. `services/database_service/dbctl.sh` is the in-container DB management CLI.
+- Top-level `migrate-cli.py` — migration CLI runnable outside Docker (`status|up|down <id>|create <name>|reset`), reads `DATABASE_URL`/`MIGRATIONS_DIR`. `DATABASE_URL` must come from FuzeInfra.
 - `docs/` — API reference, user guide, enhancement/execution plans.
 
 ## Local dev topology (docker-compose)
 `docker-compose.yml` brings up the stack on the `ai-team-network`:
-- `rabbitmq` (message queue, `5673:5672` / mgmt `15673:15672`), `postgres` (`5434:5432`), `redis` (`6380:6379`).
+- `rabbitmq` (message queue, `5673:5672` / mgmt `15673:15672`), `redis` (`6380:6379`); PostgreSQL is FuzeInfra-owned.
 - `orchestrator` (`8000`), `hierarchy-api` (`8006`), `ui` (`3031:3000`), `mcp-server` (`8003`).
 - `docker-compose.dev.yml` for the dev variant; `setup.sh` / `scripts/` (`build-dev.sh`, `build-prod.sh`, `health-check.sh`, `wait-for-services.sh`) bootstrap and health-check.
 Default dev DB is PostgreSQL `ai_context` (`dbctl.sh` defaults) with the **vector** + **uuid-ossp** extensions enabled by the init schema.
@@ -89,9 +89,9 @@ The card is product-owned and version-controlled alongside the product Dockerfil
 FuzeAgent is **class `oss-public`** (public repo, MIT licensed) and **tier `product`**. It runs the standard FuzeSDLC hardening (ruleset, six `gate-*` checks, signed commits, automation + nightly governance) — identical to every Fuze repo; class only changes licensing/contribution posture, never the engineering gates. **Do not deploy on push.** When routing work: data tier/migrations → `database-engineer`, Python service/business logic → `backend-engineer`, React UI → `frontend-engineer`, MCP surface → `mcp-engineer`, CLI → `cli-engineer`, deploy/CI → `devops-engineer`, independent tests → `test-engineer`/`frontend-test-engineer`, the API contract first → `contract-designer`.
 
 ## Gotchas
-- The DB is a **separate service** — app services connect via `DATABASE_URL`, they don't embed Postgres. Provision roles/DBs through `database_service`, not ad-hoc.
+- PostgreSQL belongs to FuzeInfra. FuzeAgent consumes its dedicated role/database through the `fuzeagent-db` Secret handoff; do not add a PostgreSQL container, Deployment, or PVC. Preserve the legacy `postgres-data-v2` claim until its data is migrated and verified.
 - **pgvector** must be present (`CREATE EXTENSION vector`) before any embedding migration runs.
 - The UI (`ui-react`) talks **directly** to `hierarchy_API` (`:8006`), bypassing the orchestrator for immediate DB reads — keep that contract in sync.
-- Compose ports are intentionally offset (`5434`, `6380`, `5673`) to avoid host collisions — don't "fix" them to defaults.
+- Compose ports for app dependencies are intentionally offset (`6380`, `5673`) to avoid host collisions.
 - The MCP server defaults to `--api-url http://localhost:8006` (the hierarchy API), not the orchestrator.
 - **`prometheus_rule: "1"` ConfigMaps hold PromQL only** (`deploy/helm/fuzeagent/templates/incident-alerts.yaml`). FuzeInfra's Prometheus loads them from every namespace. From 2026-10-13, a LogQL `{...} |= "..."` expression here kept it crash-looping for 15 days. Log-based alerts belong in FuzeInfra's Loki rules (`helm/fuzeinfra/loki-rules/`; request them via `@fuze`). `PostgresVolumeCorrupted` lives there now.

@@ -6,9 +6,14 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import asyncpg
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql://postgres:password@postgres:5432/ai_context"
-)
+def get_database_url() -> str:
+    """Require the connection URL supplied by the FuzeInfra handoff."""
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError(
+            "DATABASE_URL is required; configure FuzeAgent's FuzeInfra PostgreSQL handoff"
+        )
+    return database_url
 
 
 async def _register_connection_codecs(conn: asyncpg.Connection) -> None:
@@ -43,7 +48,7 @@ async def get_db_connection() -> AsyncGenerator[asyncpg.Connection, None]:
     """Get database connection with automatic cleanup"""
     conn = None
     try:
-        conn = await asyncpg.connect(DATABASE_URL, timeout=1.0)
+        conn = await asyncpg.connect(get_database_url(), timeout=1.0)
         await _register_connection_codecs(conn)
         yield conn
     finally:

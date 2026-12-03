@@ -26,9 +26,14 @@ wait_for_service() {
     echo "✅ $service_name is ready!"
 }
 
-# Wait for database (host comes from DATABASE_URL to avoid hardcoding service name)
-DB_HOST=$(echo "${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/ai_context}" | sed -E "s|.*@([^:/]+).*|\1|")
-wait_for_service "$DB_HOST" 5432 "PostgreSQL"
+# Wait for the database from FuzeInfra (host and port come from its sealed URL).
+: "${DATABASE_URL:?DATABASE_URL must be provided by the FuzeInfra PostgreSQL handoff}"
+read -r DB_HOST DB_PORT < <(python -c 'from urllib.parse import urlparse; import os; u=urlparse(os.environ["DATABASE_URL"]); print(u.hostname or "", u.port or 5432)')
+if [ -z "$DB_HOST" ]; then
+    echo "❌ DATABASE_URL does not contain a PostgreSQL host"
+    exit 1
+fi
+wait_for_service "$DB_HOST" "$DB_PORT" "FuzeInfra PostgreSQL"
 
 # Wait for Redis
 wait_for_service redis 6379 "Redis"

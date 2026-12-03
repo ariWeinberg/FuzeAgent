@@ -29,7 +29,7 @@ if __name__ == "__main__":
     _telemetry = configure_telemetry("fuzeagent-hierarchy-api")
 logger = logging.getLogger(__name__)
 # SECURITY (issue #6): do not ship a real-looking DB password as a default.
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5434/ai_context")
+DATABASE_URL = os.getenv("DATABASE_URL")
 ORCHESTRATOR_URL = os.getenv("ORCHESTRATOR_URL", "http://localhost:8000")
 
 # Identity + authorization come from the FuzeFront Security API when the platform is
@@ -128,6 +128,8 @@ manager = ConnectionManager()
 
 async def startup():
     global db_pool
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL must be provided by the FuzeInfra handoff")
     db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=10)
 
 async def shutdown():

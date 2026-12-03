@@ -20,9 +20,7 @@ from pathlib import Path
 
 from migration_manager import MigrationManager, migrate, reset, rollback, status
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql://postgres:password@localhost:5434/ai_context"
-)
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 
 def create_migration_template(name: str) -> str:
@@ -76,6 +74,10 @@ async def main():
     )
 
     args = parser.parse_args()
+    if not args.database_url:
+        parser.error(
+            "DATABASE_URL is required; configure FuzeAgent's FuzeInfra PostgreSQL handoff"
+        )
 
     try:
         if args.command == "status":

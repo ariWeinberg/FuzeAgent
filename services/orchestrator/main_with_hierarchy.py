@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from a2a_protocol import A2AProtocolManager, MessageType, TaskStatus
 from agent_templates import AgentCategory, template_manager
-from database import DatabaseManager
+from database import DatabaseManager, get_database_url
 from hierarchy_endpoints import router as hierarchy_router
 from migration_manager import MigrationManager
 from models import (
@@ -44,9 +44,7 @@ DEFAULT_TEAM_ID = "550e8400-e29b-41d4-a716-446655440001"
 async def lifespan(app: FastAPI):
     # Startup - Run database migrations and initialize RAG
     try:
-        database_url = os.getenv(
-            "DATABASE_URL", "postgresql://postgres:password@postgres:5432/ai_context"
-        )
+        database_url = get_database_url()
         anthropic_api_key = os.getenv("ANTHROPIC_API_KEY")
 
         if not anthropic_api_key:
@@ -741,9 +739,7 @@ async def assign_task_to_agent(agent_id: str, task_data: TaskCreate):
 async def get_migration_status():
     """Get current migration status"""
     try:
-        database_url = os.getenv(
-            "DATABASE_URL", "postgresql://postgres:password@postgres:5432/ai_context"
-        )
+        database_url = get_database_url()
         migration_manager = MigrationManager(database_url)
         return await migration_manager.get_migration_status()
     except Exception as e:
@@ -756,9 +752,7 @@ async def get_migration_status():
 async def apply_migrations(target_version: Optional[str] = None):
     """Apply pending migrations"""
     try:
-        database_url = os.getenv(
-            "DATABASE_URL", "postgresql://postgres:password@postgres:5432/ai_context"
-        )
+        database_url = get_database_url()
         migration_manager = MigrationManager(database_url)
         applied = await migration_manager.migrate_up(target_version)
 
@@ -781,9 +775,7 @@ async def apply_migrations(target_version: Optional[str] = None):
 async def rollback_migrations(target_version: str):
     """Rollback migrations to target version"""
     try:
-        database_url = os.getenv(
-            "DATABASE_URL", "postgresql://postgres:password@postgres:5432/ai_context"
-        )
+        database_url = get_database_url()
         migration_manager = MigrationManager(database_url)
         rolled_back = await migration_manager.migrate_down(target_version)
 

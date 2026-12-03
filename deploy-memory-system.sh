@@ -36,7 +36,7 @@ check_env_vars() {
         echo ""
         echo "Please set these variables and run the script again."
         echo "Example:"
-        echo "export DATABASE_URL='postgresql://postgres:password@localhost:5434/ai_context'"
+        echo "Set DATABASE_URL to the per-service connection URL provided by FuzeInfra."
         echo "export ANTHROPIC_API_KEY='your-api-key-here'"
         exit 1
     fi

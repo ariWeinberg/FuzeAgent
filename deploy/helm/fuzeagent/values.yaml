@@ -19,9 +19,10 @@ serviceAccount:
 # =============================================================================
 # FuzeAgent default values (local/dev shape). Production overrides live in
 # values-prod.yaml (GHCR image tags rewritten by release.yml, prod ingress host).
-# Service names deliberately match docker-compose (postgres/redis/rabbitmq/
+# Service names deliberately match docker-compose (redis/rabbitmq/
 # orchestrator/hierarchy-api/mcp-server/ui) so the app's hardcoded internal hosts
-# and the orchestrator entrypoint's host waits resolve inside the namespace.
+# and the orchestrator entrypoint's host waits resolve inside the namespace. PostgreSQL
+# is consumed from FuzeInfra; FuzeAgent does not deploy a database server.
 # =============================================================================
 
 global:
@@ -34,6 +35,20 @@ imagePullSecrets: []
 # Workloads read env from this Secret (materialised from a SealedSecret in prod).
 secret:
   existingSecret: fuzeagent-secrets
+
+# Per-service database URL is sealed by the FuzeInfra credential handoff after the
+# `fuzeagent` allocation is provisioned. Its endpoint is the shared
+# fuzeinfra-postgres service, never a database pod in this release.
+database:
+  existingSecret: fuzeagent-db
+
+# Keep the old data volume after removing the in-repo PostgreSQL Deployment. It
+# must remain until the `ai_context` data is migrated to FuzeInfra and verified.
+legacyDatabaseData:
+  preserve: true
+  claimName: postgres-data-v2
+  storage: 5Gi
+  storageClassName: local-path
 
 # Image registry configuration (e.g. Harbor or private registry for dynamic agent builds)
 imageRegistry:
@@ -123,20 +138,7 @@ mcpServer:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { cpu: 250m, memory: 256Mi }
 
-# --- Namespaced datastores (self-contained first-light) -----------------------
-postgres:
-  enabled: true
-  image: pgvector/pgvector:pg16
-  port: 5432
-  database: ai_context
-  user: postgres
-  storage: 5Gi
-  storageClassName: local-path
-  claimName: postgres-data-v2
-  resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { cpu: "1", memory: 1Gi }
-
+# --- Other app services --------------------------------------------------------
 redis:
   enabled: true
   image: redis:7-alpine

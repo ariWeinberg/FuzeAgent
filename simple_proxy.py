@@ -10,10 +10,14 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import urllib.parse
 import requests
 import uuid
+import os
 from datetime import datetime
 
 # Configuration
-DATABASE_URL = "postgresql://postgres:J7hplO7vKnbUsKDAsxpe4t9C0@localhost:5434/ai_context"
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL must be provided by the FuzeInfra handoff")
 ORIGINAL_API = "http://localhost:8000"
 PORT = 8003
 

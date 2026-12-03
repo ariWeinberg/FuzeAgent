@@ -80,9 +80,13 @@ federatedMount:
   enabled: true
   host: app.fuzefront.com
 
-postgres:
-  storageClassName: local-path
+# PostgreSQL is consumed from FuzeInfra. Keep the old PVC protected until
+# ai_context has been migrated and the shared database has been verified.
+legacyDatabaseData:
+  preserve: true
   claimName: postgres-data-v2
+  storage: 5Gi
+  storageClassName: local-path
 
 redis:
   storageClassName: local-path
