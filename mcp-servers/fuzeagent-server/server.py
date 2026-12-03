@@ -53,15 +53,27 @@ logger = _LoggerCompat()
 
 
 class FuzeAgentClient:
-    """HTTP client for FuzeAgent API communication"""
+    """Async HTTP facade for the FuzeAgent API used by MCP integrations.
 
-    def __init__(self, base_url: str):
+    Public resource methods return decoded JSON from the corresponding REST
+    endpoints. ``session`` remains available for callers that need lower-level
+    access; it is the same ``httpx.AsyncClient`` used by the verb helpers.
+    """
+
+    def __init__(self, base_url: str, session: Optional[httpx.AsyncClient] = None):
         self.base_url = base_url.rstrip("/")
         headers = {}
         token = os.getenv("FUZEAGENT_API_TOKEN") or os.getenv("FUZEFRONT_SECURITY_SERVICE_TOKEN")
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        self.client = httpx.AsyncClient(timeout=30.0, headers=headers)
+        self.session = session or httpx.AsyncClient(timeout=30.0, headers=headers)
+        self.client = self.session
+
+    async def __aenter__(self) -> "FuzeAgentClient":
+        return self
+
+    async def __aexit__(self, exc_type, exc, traceback) -> None:
+        await self.close()
 
     async def get(self, endpoint: str, params: Optional[Dict] = None) -> Dict[str, Any]:
         """Make GET request to FuzeAgent API"""
@@ -109,16 +121,52 @@ class FuzeAgentClient:
 
     async def close(self):
         """Close the HTTP client"""
-        await self.client.aclose()
+        await self.session.aclose()
+
+    async def get_organizations(self) -> Any:
+        return await self.get("/organizations")
+
+    async def get_teams(self, organization_id: Optional[str] = None) -> Any:
+        params = {"organization_id": organization_id} if organization_id else None
+        return await self.get("/teams", params=params)
+
+    async def get_agents(self, team_id: Optional[str] = None) -> Any:
+        params = {"team_id": team_id} if team_id else None
+        return await self.get("/agents", params=params)
+
+    async def get_agent(self, agent_id: str) -> Any:
+        return await self.get(f"/agents/{agent_id}")
+
+    async def get_templates(self, category: Optional[str] = None) -> Any:
+        params = {"category": category} if category else None
+        return await self.get("/templates", params=params)
+
+    async def create_agent(self, agent_data: Dict[str, Any]) -> Any:
+        return await self.post("/agents", agent_data)
+
+    async def create_agent_from_template(self, agent_data: Dict[str, Any]) -> Any:
+        return await self.post("/agents/from-template", agent_data)
+
+    async def assign_task(
+        self, agent_id: str, task_data: Dict[str, Any]
+    ) -> Any:
+        return await self.post(f"/agents/{agent_id}/tasks", task_data)
+
+    async def health_check(self) -> Any:
+        return await self.get("/health")
 
 
 class FuzeAgentMCPServer:
     """MCP Server for FuzeAgent integration with support for stdio and SSE transport"""
 
     def __init__(self, api_url: str):
+        self.base_url = api_url.rstrip("/")
         self.api_client = FuzeAgentClient(api_url)
         self.server = Server("fuzeagent")
         self._setup_handlers()
+
+    async def close(self) -> None:
+        await self.api_client.close()
 
     def _setup_handlers(self):
         """Setup MCP server handlers"""
@@ -1008,7 +1056,7 @@ class FuzeAgentMCPServer:
     async def _list_organizations(self) -> CallToolResult:
         """List all organizations"""
         try:
-            data = await self.api_client.get("/organizations")
+            data = await self.api_client.get_organizations()
 
             if not data:
                 return CallToolResult(
@@ -1038,11 +1086,7 @@ class FuzeAgentMCPServer:
     async def _list_teams(self, organization_id: Optional[str]) -> CallToolResult:
         """List teams, optionally filtered by organization"""
         try:
-            params = {}
-            if organization_id:
-                params["organization_id"] = organization_id
-
-            data = await self.api_client.get("/teams", params=params)
+            data = await self.api_client.get_teams(organization_id)
 
             if not data:
                 filter_text = (
@@ -1085,11 +1129,7 @@ class FuzeAgentMCPServer:
     ) -> CallToolResult:
         """List agents with optional filtering"""
         try:
-            params = {}
-            if team_id:
-                params["team_id"] = team_id
-
-            data = await self.api_client.get("/agents", params=params)
+            data = await self.api_client.get_agents(team_id)
 
             if not data:
                 filter_text = f" in team {team_id}" if team_id else ""
@@ -1161,7 +1201,7 @@ class FuzeAgentMCPServer:
     async def _get_agent_details(self, agent_id: str) -> CallToolResult:
         """Get detailed information about a specific agent"""
         try:
-            data = await self.api_client.get(f"/agents/{agent_id}")
+            data = await self.api_client.get_agent(agent_id)
 
             result = f"**Agent Details: {data['name']}**\n\n"
             result += f"- **ID**: {data['id']}\n"
@@ -1212,7 +1252,7 @@ class FuzeAgentMCPServer:
             }
 
             # Assign task to agent
-            result = await self.api_client.post(f"/agents/{agent_id}/tasks", payload)
+            result = await self.api_client.assign_task(agent_id, payload)
 
             response = f"✅ **Task Assigned Successfully**\n\n"
             response += f"- **Task ID**: {result.get('task_id', 'Unknown')}\n"
@@ -1235,7 +1275,7 @@ class FuzeAgentMCPServer:
     async def _get_agent_templates(self, category: Optional[str]) -> CallToolResult:
         """List available agent templates"""
         try:
-            data = await self.api_client.get("/templates")
+            data = await self.api_client.get_templates(category)
 
             templates = data.get("templates", [])
             categories = data.get("categories", [])
@@ -1384,7 +1424,7 @@ class FuzeAgentMCPServer:
                 },
             }
 
-            result = await self.api_client.post("/agents/from-template", payload)
+            result = await self.api_client.create_agent_from_template(payload)
 
             response = f"✅ **Agent Deployed Successfully**\n\n"
             response += f"- **Agent ID**: {result.get('id', 'Unknown')}\n"
@@ -1430,7 +1470,7 @@ class FuzeAgentMCPServer:
             if "max_tokens" not in payload["config"]:
                 payload["config"]["max_tokens"] = 4096
 
-            result = await self.api_client.post("/agents", payload)
+            result = await self.api_client.create_agent(payload)
 
             response = f"✅ **Custom Agent Created Successfully**\n\n"
             response += f"- **Agent ID**: {result.get('id', 'Unknown')}\n"
@@ -2504,7 +2544,7 @@ class FuzeAgentMCPServer:
             try:
                 # Test connection to FuzeAgent API
                 try:
-                    await self.api_client.get("/health")
+                    await self.api_client.health_check()
                     org_count = 0
                 except Exception:
                     response = await self.api_client.get("/organizations")
@@ -2559,6 +2599,17 @@ class FuzeAgentMCPServer:
             await self.run_stdio()
 
 
+async def run_stdio_server(api_url: Optional[str] = None) -> None:
+    """Run one MCP server over stdio and always close its API client."""
+    server = FuzeAgentMCPServer(
+        api_url or os.getenv("FUZEAGENT_API_URL", "http://localhost:8000")
+    )
+    try:
+        await server.run_stdio()
+    finally:
+        await server.close()
+
+
 async def main():
     """Main entry point"""
     import argparse
@@ -2596,6 +2647,10 @@ async def main():
         port=args.port,
     )
 
+    if args.transport == "stdio":
+        await run_stdio_server(api_url)
+        return
+
     # Create and run server
     server = FuzeAgentMCPServer(api_url)
     try:
@@ -2606,7 +2661,7 @@ async def main():
         logger.error("Server error", error=str(e))
         raise
     finally:
-        await server.api_client.close()
+        await server.close()
         _telemetry.shutdown()
 
 

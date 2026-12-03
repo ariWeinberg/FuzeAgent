@@ -72,3 +72,25 @@ The MCP server communicates with the FuzeAgent orchestrator API to:
 - Access agent templates and configurations
 
 This enables seamless integration between Claude Desktop and your FuzeAgent AI team infrastructure.
+
+### Python client contract
+
+`FuzeAgentClient` is an asynchronous facade. Use it as an async context manager
+or call `await close()` when finished. `session` and `client` refer to the same
+`httpx.AsyncClient`; callers should use the facade methods for common resources
+and the HTTP verb helpers only for endpoints without a convenience method.
+
+| Method | HTTP endpoint |
+| --- | --- |
+| `get_organizations()` | `GET /organizations` |
+| `get_teams(organization_id=None)` | `GET /teams` |
+| `get_agents(team_id=None)` | `GET /agents` |
+| `get_agent(agent_id)` | `GET /agents/{agent_id}` |
+| `get_templates(category=None)` | `GET /templates` |
+| `create_agent(agent_data)` | `POST /agents` |
+| `create_agent_from_template(agent_data)` | `POST /agents/from-template` |
+| `assign_task(agent_id, task_data)` | `POST /agents/{agent_id}/tasks` |
+| `health_check()` | `GET /health` |
+
+Each method returns the decoded JSON response. HTTP transport and non-success
+status errors are raised as `RuntimeError` with the operation and URL.
