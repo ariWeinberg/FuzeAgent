@@ -6,6 +6,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import asyncpg
 
+
 def get_database_url() -> str:
     """Require the connection URL supplied by the FuzeInfra handoff."""
     database_url = os.getenv("DATABASE_URL")
